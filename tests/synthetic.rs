@@ -84,6 +84,14 @@ fn click_trains_hit_their_tempo() {
 }
 
 #[test]
+fn click_trains_can_hit_the_tempo_limits() {
+    for bpm in [40.0, 240.0] {
+        let got = analyse_mono(&clicks(bpm, 30.0), SR, &cfg(bpm, 0.2)).unwrap().tempo.unwrap();
+        assert!((got.bpm - bpm).abs() < 0.2, "expected {bpm}, got {got:?}");
+    }
+}
+
+#[test]
 fn the_prior_decides_an_octave_ambiguous_click_train() {
     // A bare 174 BPM click train is equally consistent with 87; each prior keeps the other reading as a
     // candidate.

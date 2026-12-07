@@ -146,11 +146,16 @@ pub fn estimate(env: &[f32], fps: f32, prior: Option<Prior>) -> Option<Tempo> {
     // does not; the prior then settles the remaining period-doubling ambiguity.
     let comb = |lag: f32| (1..=HARMONICS).map(|k| interp(&r, k as f32 * lag).max(0.0)).sum::<f32>() / HARMONICS as f32;
     let steps = ((max_lag - min_lag) / LAG_STEP) as usize + 1;
-    let lags: Vec<f32> = (0..steps).map(|i| min_lag + i as f32 * LAG_STEP).collect();
+    let lags: Vec<f32> = (0..steps)
+        .map(|i| min_lag + i as f32 * LAG_STEP)
+        .take_while(|&lag| lag < max_lag)
+        .chain(std::iter::once(max_lag))
+        .collect();
     let score: Vec<f32> = lags.iter().map(|&l| comb(l) * prior_weight(prior, 60.0 * fps / l)).collect();
 
-    let mut order: Vec<usize> =
-        (1..steps - 1).filter(|&i| score[i] >= score[i - 1] && score[i] >= score[i + 1]).collect();
+    let mut order: Vec<usize> = (0..score.len())
+        .filter(|&i| (i == 0 || score[i] >= score[i - 1]) && (i + 1 == score.len() || score[i] >= score[i + 1]))
+        .collect();
     order.sort_by(|&a, &b| score[b].total_cmp(&score[a]));
     let mut picks: Vec<usize> = Vec::new();
     for i in order {
