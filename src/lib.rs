@@ -33,7 +33,7 @@ pub mod advanced {
 ///
 /// Bumped whenever a change can alter any output value for the same input and [`Config`], so stored
 /// results can be recomputed selectively.
-pub const ALGORITHM_VERSION: u32 = 1;
+pub const ALGORITHM_VERSION: u32 = 2;
 
 /// Sample rate (Hz) that every clip is mixed down and resampled to before tempo, key and timbre analysis.
 pub const ANALYSIS_RATE: u32 = 22_050;

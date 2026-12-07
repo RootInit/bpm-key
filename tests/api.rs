@@ -2,8 +2,8 @@ use bpm_key::same_tempo;
 use bpm_key::{analyze, Config, Error, Key, KeyProfile, PitchClass, ALGORITHM_VERSION};
 
 #[test]
-fn algorithm_version_is_one() {
-    assert_eq!(ALGORITHM_VERSION, 1);
+fn algorithm_version_is_two() {
+    assert_eq!(ALGORITHM_VERSION, 2);
 }
 
 #[test]
