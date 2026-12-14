@@ -3,7 +3,7 @@ use bpm_key::{analyze, Config, Error, Key, KeyProfile, PitchClass, ALGORITHM_VER
 
 #[test]
 fn algorithm_version_is_one() {
-    assert_eq!(ALGORITHM_VERSION, 1);
+    assert_eq!(ALGORITHM_VERSION, 2);
 }
 
 #[test]

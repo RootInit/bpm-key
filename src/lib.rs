@@ -33,7 +33,7 @@ pub mod advanced {
 ///
 /// Bumped whenever a change can alter any output value for the same input and [`Config`], so stored
 /// results can be recomputed selectively.
-pub const ALGORITHM_VERSION: u32 = 1;
+pub const ALGORITHM_VERSION: u32 = 2;
 
 /// Sample rate (Hz) that every clip is mixed down and resampled to before tempo, key and timbre analysis.
 pub const ANALYSIS_RATE: u32 = 22_050;
@@ -392,6 +392,13 @@ fn analyze_valid(interleaved: &[f32], channels: usize, rate: u32, cfg: &Config) 
     let mono = resample::resample(&mono, rate, ANALYSIS_RATE);
     let rms_dbfs = rms_dbfs(&mono);
     if !rms_dbfs.is_some_and(|db| db >= SILENCE_DB) {
+        // A quiet downmix can still have measurable level across the original channels.
+        if channels > 1 && cfg.runs(Analysis::Loudness) {
+            let (loudness_lufs, loudness_range_lu) = loudness(interleaved, channels, rate);
+            if loudness_lufs.is_some() {
+                return Features { loudness_lufs, loudness_range_lu, ..Features::default() };
+            }
+        }
         return Features::default();
     }
     let mut f = Features { rms_dbfs, ..Features::default() };
