@@ -205,3 +205,36 @@ fn resampler_preserves_a_tone() {
     let rms = (y[100..22_000].iter().map(|v| v * v).sum::<f32>() / 21_900.0).sqrt();
     assert!((rms - std::f32::consts::FRAC_1_SQRT_2).abs() < 0.01, "rms {rms}");
 }
+
+#[test]
+fn loudness_survives_stereo_cancellation() {
+    use bpm_key::Analysis;
+
+    let rate = 48_000;
+    let stereo = |gain, right| -> Vec<f32> {
+        (0..4 * rate)
+            .flat_map(|i| {
+                let x = gain * (2.0 * PI * 1000.0 * i as f32 / rate as f32).sin();
+                [x, right * x]
+            })
+            .collect()
+    };
+    let cfg = Config::default();
+    let in_phase = analyze(&stereo(0.25, 1.0), 2, rate, &cfg).unwrap();
+    for right in [-1.0, -0.995] {
+        let pcm = stereo(0.25, right);
+        let f = analyze(&pcm, 2, rate, &cfg).unwrap();
+        assert!((f.loudness_lufs.unwrap() - in_phase.loudness_lufs.unwrap()).abs() < 0.03);
+        assert!((f.loudness_range_lu.unwrap() - in_phase.loudness_range_lu.unwrap()).abs() < 0.01);
+        let mut mono_features = f;
+        mono_features.loudness_lufs = None;
+        mono_features.loudness_range_lu = None;
+        assert_all_missing(&mono_features);
+
+        let no_loudness = cfg.to_builder().skip(Analysis::Loudness).build().unwrap();
+        assert_all_missing(&analyze(&pcm, 2, rate, &no_loudness).unwrap());
+    }
+    for gain in [0.0, 0.000_01] {
+        assert_all_missing(&analyze(&stereo(gain, -1.0), 2, rate, &cfg).unwrap());
+    }
+}
